@@ -21,9 +21,11 @@
     return `<span class="${cls}">${label} ${arrow} ${fmt(Math.abs(chg), DIGITS[unit] ?? 2)}${u}</span>`;
   }
 
+  // 사이트가 하위 경로(예: /my-investment-dashboard/)에 배포돼도 동작하도록 스크립트 위치 기준으로 계산
+  const DATA_URL = new URL("../data/macro.json", document.currentScript.src).href;
   let macroPromise;
   function loadMacro() {
-    macroPromise ||= fetch("/data/macro.json", { cache: "no-cache" }).then((r) => {
+    macroPromise ||= fetch(DATA_URL, { cache: "no-cache" }).then((r) => {
       if (!r.ok) throw new Error(r.status);
       return r.json();
     });

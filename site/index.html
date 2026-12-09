@@ -10,20 +10,20 @@
   <meta property="og:title" content="마켓보드 · 금리·환율·지수·코인 한눈에">
   <meta property="og:description" content="매일 갱신되는 무료 투자 지표 대시보드">
   <meta property="og:url" content="https://example.com/">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
   <!-- AdSense: 승인 후 아래 주석을 풀고 ca-pub-XXXXXXXXXXXXXXXX 를 본인 게시자 ID로 교체 -->
   <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
 </head>
 <body>
   <header class="site-header">
     <div class="wrap">
-      <a class="logo" href="/">마켓<span>보드</span></a>
+      <a class="logo" href="./">마켓<span>보드</span></a>
       <nav class="nav" aria-label="주요 메뉴">
-        <a href="/" aria-current="page">대시보드</a>
-        <a href="/rates.html">금리</a>
-        <a href="/fx.html">환율</a>
-        <a href="/guide/">투자 가이드</a>
+        <a href="./" aria-current="page">대시보드</a>
+        <a href="rates.html">금리</a>
+        <a href="fx.html">환율</a>
+        <a href="guide/">투자 가이드</a>
       </nav>
     </div>
   </header>
@@ -50,11 +50,11 @@
     <section class="tiles" aria-label="핵심 지표">
       <div class="tile" data-series-tile="kospi" hidden></div>
       <div class="tile" data-series-tile="kosdaq" hidden></div>
-      <a class="tile" href="/rates.html" data-series-tile="us10y"></a>
-      <a class="tile" href="/rates.html" data-series-tile="spread_10_2"></a>
-      <a class="tile" href="/rates.html" data-series-tile="fedfunds"></a>
-      <a class="tile" href="/fx.html" data-series-tile="usdkrw"></a>
-      <a class="tile" href="/fx.html" data-series-tile="jpykrw"></a>
+      <a class="tile" href="rates.html" data-series-tile="us10y"></a>
+      <a class="tile" href="rates.html" data-series-tile="spread_10_2"></a>
+      <a class="tile" href="rates.html" data-series-tile="fedfunds"></a>
+      <a class="tile" href="fx.html" data-series-tile="usdkrw"></a>
+      <a class="tile" href="fx.html" data-series-tile="jpykrw"></a>
     </section>
 
     <div class="ad-slot" data-slot="상단 배너"></div>
@@ -88,7 +88,7 @@
     <section class="card" style="margin-top:16px">
       <h2>미국 국채금리 추이</h2>
       <div data-chart="us10y,us2y" data-range="1Y"></div>
-      <p class="muted">출처: FRED, Federal Reserve Bank of St. Louis · 일별 종가 기준 · <a href="/guide/yield-curve.html">장단기 금리차가 중요한 이유 →</a></p>
+      <p class="muted">출처: FRED, Federal Reserve Bank of St. Louis · 일별 종가 기준 · <a href="guide/yield-curve.html">장단기 금리차가 중요한 이유 →</a></p>
     </section>
 
     <div class="ad-slot" data-slot="본문 중간"></div>
@@ -96,14 +96,14 @@
     <section class="card">
       <h2>원/달러 환율 추이</h2>
       <div data-chart="usdkrw" data-range="1Y"></div>
-      <p class="muted">출처: 유럽중앙은행(ECB) 기준환율 · 영업일 1회 고시 · <a href="/guide/exchange-rate.html">환율이 주식시장에 미치는 영향 →</a></p>
+      <p class="muted">출처: 유럽중앙은행(ECB) 기준환율 · 영업일 1회 고시 · <a href="guide/exchange-rate.html">환율이 주식시장에 미치는 영향 →</a></p>
     </section>
 
     <section class="card">
       <h2>투자 가이드</h2>
       <ul class="article-list">
-        <li><a href="/guide/yield-curve.html"><h2>장단기 금리차 역전, 정말 경기침체 신호일까?</h2><p>10년물과 2년물 금리 차이를 읽는 법과 과거 사례를 정리했습니다.</p></a></li>
-        <li><a href="/guide/exchange-rate.html"><h2>환율이 오르면 주식시장에는 어떤 일이 생길까</h2><p>원/달러 환율과 외국인 수급, 수출주·내수주의 관계를 설명합니다.</p></a></li>
+        <li><a href="guide/yield-curve.html"><h2>장단기 금리차 역전, 정말 경기침체 신호일까?</h2><p>10년물과 2년물 금리 차이를 읽는 법과 과거 사례를 정리했습니다.</p></a></li>
+        <li><a href="guide/exchange-rate.html"><h2>환율이 오르면 주식시장에는 어떤 일이 생길까</h2><p>원/달러 환율과 외국인 수급, 수출주·내수주의 관계를 설명합니다.</p></a></li>
       </ul>
     </section>
 
@@ -112,11 +112,11 @@
 
   <footer class="site-footer">
     <div class="wrap">
-      <nav aria-label="사이트 정보"><a href="/about.html">사이트 소개</a><a href="/privacy.html">개인정보처리방침</a><a href="/about.html#disclaimer">면책 고지</a><a href="/about.html#contact">문의</a></nav>
+      <nav aria-label="사이트 정보"><a href="about.html">사이트 소개</a><a href="privacy.html">개인정보처리방침</a><a href="about.html#disclaimer">면책 고지</a><a href="about.html#contact">문의</a></nav>
       <p>데이터 출처: FRED(세인트루이스 연방준비은행), 유럽중앙은행, CoinGecko, TradingView</p>
       <p>© <span data-year></span> 마켓보드. 투자 참고용 정보이며 투자 권유가 아닙니다.</p>
     </div>
   </footer>
-  <script src="/js/app.js" defer></script>
+  <script src="js/app.js" defer></script>
 </body>
 </html>
