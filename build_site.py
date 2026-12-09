@@ -85,8 +85,11 @@ def fetch_krx_index(name: str, service_key: str, years: int) -> list[list]:
     return sorted([d, v] for d, v in pts.items())
 
 
-def fetch_fx(years: int) -> dict:
-    start = (date.today() - timedelta(days=365 * years)).isoformat()
+# ECB 기준환율은 유로 출범일(1999-01-04)부터 제공된다. (위안화는 2000년부터)
+FX_START = "1999-01-01"
+
+
+def fetch_fx(start: str) -> dict:
     resp = requests.get(
         FX_URL.format(start=start),
         params={"base": "USD", "symbols": "KRW,JPY,EUR,CNY"},
@@ -158,17 +161,21 @@ def summarize(points: list[list]) -> dict:
     }
 
 
-def thin(points: list[list], daily_days: int = 730) -> list[list]:
-    """최근 2년은 일별, 그 이전은 주별 마지막 값만 남겨 파일 크기를 줄인다."""
-    cutoff = (date.fromisoformat(points[-1][0]) - timedelta(days=daily_days)).isoformat()
-    weekly: dict[tuple, list] = {}
+def thin(points: list[list], daily_days: int = 730, weekly_days: int = 3653) -> list[list]:
+    """파일 크기를 줄이기 위해 최근 2년은 일별, 2~10년 전은 주별, 그 이전은 월별 마지막 값만 남긴다."""
+    end = date.fromisoformat(points[-1][0])
+    daily_cut = (end - timedelta(days=daily_days)).isoformat()
+    weekly_cut = (end - timedelta(days=weekly_days)).isoformat()
+    buckets: dict[tuple, list] = {}
     recent = []
     for d, v in points:
-        if d >= cutoff:
+        if d >= daily_cut:
             recent.append([d, v])
+        elif d >= weekly_cut:
+            buckets[("w",) + tuple(date.fromisoformat(d).isocalendar()[:2])] = [d, v]
         else:
-            weekly[date.fromisoformat(d).isocalendar()[:2]] = [d, v]
-    return list(weekly.values()) + recent
+            buckets[("m", d[:7])] = [d, v]
+    return sorted(buckets.values()) + recent
 
 
 def update_sitemap(today: str) -> None:
@@ -212,7 +219,7 @@ def main() -> int:
         "points": thin(spread),
     }
 
-    for key, points in fetch_fx(HISTORY_YEARS).items():
+    for key, points in fetch_fx(FX_START).items():
         cur, mult, name = FX[key]
         series_out[key] = {
             "id": f"ECB {cur}/KRW",

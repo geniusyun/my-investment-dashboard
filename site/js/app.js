@@ -52,7 +52,7 @@
   }
 
   /* ---------- 선 그래프 (SVG, 크로스헤어 + 툴팁) ---------- */
-  const RANGES = { "1M": 31, "6M": 183, "1Y": 366, "3Y": 1096, "10Y": 3660 };
+  const RANGES = { "1M": 31, "6M": 183, "1Y": 366, "3Y": 1096, "10Y": 3660, "전체": Infinity };
 
   function lineChart(root, data) {
     const keys = root.dataset.chart.split(",");
@@ -61,13 +61,16 @@
     const digits = DIGITS[unit] ?? 2;
     const showZero = root.hasAttribute("data-zero");
     let range = root.dataset.range || "1Y";
+    const spanDays = (new Date(series[0].points.at(-1)[0]) - new Date(series[0].points[0][0])) / 864e5;
+    // 10년보다 긴 데이터가 있을 때만 '전체' 버튼 표시
+    const rangeKeys = Object.keys(RANGES).filter((r) => RANGES[r] !== Infinity || spanDays > 3700);
 
     // 범위 버튼
     const head = document.createElement("div");
     head.className = "chart-head";
     head.innerHTML =
       `<div class="legend">${series.length > 1 ? series.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join("") : ""}</div>` +
-      `<div class="ranges" role="group" aria-label="기간">${Object.keys(RANGES)
+      `<div class="ranges" role="group" aria-label="기간">${rangeKeys
         .map((r) => `<button type="button" data-r="${r}" aria-pressed="${r === range}">${r}</button>`)
         .join("")}</div>`;
     const box = document.createElement("div");
@@ -89,7 +92,7 @@
       const H = W < 560 ? 240 : 300;
       const M = { t: 12, r: series.length > 1 ? 56 : 48, b: 26, l: 44 };
       const last = series[0].points.at(-1)[0];
-      const from = new Date(new Date(last) - RANGES[range] * 864e5).toISOString().slice(0, 10);
+      const from = RANGES[range] === Infinity ? "0000" : new Date(new Date(last) - RANGES[range] * 864e5).toISOString().slice(0, 10);
       const sets = series.map((s) => s.points.filter((p) => p[0] >= from));
 
       // 공통 날짜 축 (첫 시리즈 기준)
@@ -112,7 +115,8 @@
       const xt = [];
       const nX = W < 560 ? 3 : 5;
       for (let i = 0; i <= nX; i++) xt.push(new Date(t0 + (i / nX) * (t1 - t0)).toISOString().slice(0, 10));
-      const xlabel = (d) => (RANGES[range] > 400 ? d.slice(0, 7).replace("-", ".") : d.slice(5).replace("-", "."));
+      const shown = (t1 - t0) / 864e5;
+      const xlabel = (d) => (shown > 3700 ? d.slice(0, 4) : shown > 400 ? d.slice(0, 7).replace("-", ".") : d.slice(5).replace("-", "."));
 
       let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${series.map((s) => s.name).join(", ")} 추이 그래프">`;
       ticks.forEach((v) => {
