@@ -1,0 +1,2 @@
+# AdSense 승인 후 아래 줄의 pub-XXXXXXXXXXXXXXXX 를 본인 게시자 ID로 바꾸고 맨 앞 # 을 지우세요.
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

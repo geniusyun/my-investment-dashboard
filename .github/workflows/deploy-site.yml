@@ -1,0 +1,46 @@
+# 매일 데이터를 갱신하고 site/ 폴더를 GitHub Pages 로 배포합니다.
+# 준비: 저장소 Settings > Secrets and variables > Actions 에 FRED_API_KEY 등록
+#       (선택) DATA_GO_KR_KEY: 공공데이터포털 인증키(Decoding 값) - 코스피·코스닥 표시용
+#       Settings > Pages > Source 를 "GitHub Actions" 로 선택.
+name: Update data & deploy site
+
+on:
+  schedule:
+    - cron: "30 23 * * *"   # 매일 08:30 KST (미국 금리 전일 확정치 반영 후)
+  push:
+    branches: [main]
+    paths: ["site/**", "build_site.py", ".github/workflows/deploy-site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Build data
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python build_site.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

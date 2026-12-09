@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>마켓보드 · 오늘의 금리·환율·주가지수·코인 시세 한눈에</title>
+  <meta name="description" content="코스피·코스닥·나스닥 지수, 미국 국채금리, 장단기 금리차, 원/달러·엔화 환율, 비트코인 시세를 한 화면에서 확인하는 무료 투자 정보 대시보드.">
+  <link rel="canonical" href="https://example.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="마켓보드 · 금리·환율·지수·코인 한눈에">
+  <meta property="og:description" content="매일 갱신되는 무료 투자 지표 대시보드">
+  <meta property="og:url" content="https://example.com/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+  <!-- AdSense: 승인 후 아래 주석을 풀고 ca-pub-XXXXXXXXXXXXXXXX 를 본인 게시자 ID로 교체 -->
+  <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="logo" href="/">마켓<span>보드</span></a>
+      <nav class="nav" aria-label="주요 메뉴">
+        <a href="/" aria-current="page">대시보드</a>
+        <a href="/rates.html">금리</a>
+        <a href="/fx.html">환율</a>
+        <a href="/guide/">투자 가이드</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="ticker" data-tv="ticker-tape">
+    <script type="application/json">
+      {"symbols":[
+        {"proName":"FOREXCOM:SPXUSD","title":"S&P 500"},
+        {"proName":"FOREXCOM:NSXUSD","title":"나스닥 100"},
+        {"proName":"FOREXCOM:DJI","title":"다우존스"},
+        {"proName":"TVC:NI225","title":"닛케이 225"},
+        {"proName":"FX_IDC:USDKRW","title":"원/달러"},
+        {"proName":"TVC:GOLD","title":"금"},
+        {"proName":"TVC:USOIL","title":"WTI 유가"},
+        {"proName":"BITSTAMP:BTCUSD","title":"비트코인"}
+      ],"showSymbolLogo":true,"displayMode":"adaptive"}
+    </script>
+  </div>
+
+  <main class="wrap">
+    <h1>오늘의 시장 한눈에</h1>
+    <p class="lede">금리 · 환율 · 주가지수 · 암호화폐 핵심 지표 — 데이터 갱신 <span data-generated>–</span></p>
+
+    <section class="tiles" aria-label="핵심 지표">
+      <div class="tile" data-series-tile="kospi" hidden></div>
+      <div class="tile" data-series-tile="kosdaq" hidden></div>
+      <a class="tile" href="/rates.html" data-series-tile="us10y"></a>
+      <a class="tile" href="/rates.html" data-series-tile="spread_10_2"></a>
+      <a class="tile" href="/rates.html" data-series-tile="fedfunds"></a>
+      <a class="tile" href="/fx.html" data-series-tile="usdkrw"></a>
+      <a class="tile" href="/fx.html" data-series-tile="jpykrw"></a>
+    </section>
+
+    <div class="ad-slot" data-slot="상단 배너"></div>
+
+    <div class="grid cols-2">
+      <section class="card">
+        <h2>해외 지수 · 원자재</h2>
+        <div class="widget" data-tv="market-overview">
+          <script type="application/json">
+            {"width":"100%","height":420,"showChart":true,"showSymbolLogo":true,"showFloatingTooltip":true,"dateRange":"1M",
+             "tabs":[
+              {"title":"미국","symbols":[{"s":"FOREXCOM:SPXUSD","d":"S&P 500"},{"s":"FOREXCOM:NSXUSD","d":"나스닥 100"},{"s":"FOREXCOM:DJI","d":"다우존스"}]},
+              {"title":"아시아·유럽","symbols":[{"s":"TVC:NI225","d":"닛케이 225"},{"s":"TVC:HSI","d":"항셍"},{"s":"XETR:DAX","d":"독일 DAX"}]},
+              {"title":"원자재","symbols":[{"s":"TVC:GOLD","d":"금"},{"s":"TVC:SILVER","d":"은"},{"s":"TVC:USOIL","d":"WTI 원유"}]}
+             ]}
+          </script>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>암호화폐 시세</h2>
+        <table data-crypto>
+          <thead><tr><th>코인</th><th>원(KRW)</th><th>달러</th><th>24시간</th></tr></thead>
+          <tbody><tr><td colspan="4" class="muted">불러오는 중…</td></tr></tbody>
+        </table>
+        <p class="muted">시세 제공: <a href="https://www.coingecko.com/" rel="noopener" target="_blank">CoinGecko</a> · 국내 거래소 가격과 다를 수 있습니다.</p>
+        <div class="ad-slot" data-slot="사이드 박스"></div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:16px">
+      <h2>미국 국채금리 추이</h2>
+      <div data-chart="us10y,us2y" data-range="1Y"></div>
+      <p class="muted">출처: FRED, Federal Reserve Bank of St. Louis · 일별 종가 기준 · <a href="/guide/yield-curve.html">장단기 금리차가 중요한 이유 →</a></p>
+    </section>
+
+    <div class="ad-slot" data-slot="본문 중간"></div>
+
+    <section class="card">
+      <h2>원/달러 환율 추이</h2>
+      <div data-chart="usdkrw" data-range="1Y"></div>
+      <p class="muted">출처: 유럽중앙은행(ECB) 기준환율 · 영업일 1회 고시 · <a href="/guide/exchange-rate.html">환율이 주식시장에 미치는 영향 →</a></p>
+    </section>
+
+    <section class="card">
+      <h2>투자 가이드</h2>
+      <ul class="article-list">
+        <li><a href="/guide/yield-curve.html"><h2>장단기 금리차 역전, 정말 경기침체 신호일까?</h2><p>10년물과 2년물 금리 차이를 읽는 법과 과거 사례를 정리했습니다.</p></a></li>
+        <li><a href="/guide/exchange-rate.html"><h2>환율이 오르면 주식시장에는 어떤 일이 생길까</h2><p>원/달러 환율과 외국인 수급, 수출주·내수주의 관계를 설명합니다.</p></a></li>
+      </ul>
+    </section>
+
+    <p class="notice">본 사이트의 모든 정보는 투자 참고용이며 특정 종목·상품의 매수·매도를 권유하지 않습니다. 시세는 지연되거나 오류가 있을 수 있으며, 투자 판단과 그 결과의 책임은 투자자 본인에게 있습니다.</p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <nav aria-label="사이트 정보"><a href="/about.html">사이트 소개</a><a href="/privacy.html">개인정보처리방침</a><a href="/about.html#disclaimer">면책 고지</a><a href="/about.html#contact">문의</a></nav>
+      <p>데이터 출처: FRED(세인트루이스 연방준비은행), 유럽중앙은행, CoinGecko, TradingView</p>
+      <p>© <span data-year></span> 마켓보드. 투자 참고용 정보이며 투자 권유가 아닙니다.</p>
+    </div>
+  </footer>
+  <script src="/js/app.js" defer></script>
+</body>
+</html>
