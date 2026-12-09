@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>미국 국채금리 · 장단기 금리차 · 기준금리 추이 | 마켓보드</title>
-  <meta name="description" content="미국 2년물·10년물·30년물 국채금리와 10년-2년 장단기 금리차, 연방기금금리를 최대 10년 그래프로 확인하세요. 매일 자동 갱신.">
+  <title>미국 국채금리 · 장단기 금리차 · 한미 기준금리 추이 | 마켓보드</title>
+  <meta name="description" content="미국 2년물·10년물·30년물 국채금리와 10년-2년 장단기 금리차, 한·미 기준금리를 1960년대부터 장기 그래프로 확인하세요. 매일 자동 갱신.">
   <link rel="canonical" href="https://example.com/rates.html">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
@@ -32,7 +32,8 @@
       <div class="tile" data-series-tile="us10y"></div>
       <div class="tile" data-series-tile="us30y"></div>
       <div class="tile" data-series-tile="spread_10_2"></div>
-      <div class="tile" data-series-tile="fedfunds"></div>
+      <div class="tile" data-series-tile="us_policy"></div>
+      <div class="tile" data-series-tile="kr_policy" hidden></div>
     </section>
 
     <div class="ad-slot" data-slot="상단 배너"></div>
@@ -52,9 +53,9 @@
     <div class="ad-slot" data-slot="본문 중간"></div>
 
     <section class="card">
-      <h2>미국 실효 연방기금금리</h2>
-      <div data-chart="fedfunds" data-range="10Y"></div>
-      <p class="muted">출처: FRED (DFF) · 연준 정책금리 목표 범위 안에서 실제 거래된 하루짜리 금리</p>
+      <h2>한·미 기준금리</h2>
+      <div data-chart="us_policy,kr_policy" data-range="전체"></div>
+      <p class="muted">미국: 연준 연방기금 목표금리(2008년 12월 이후 목표 범위 상단, FRED) · 한국: 한국은행 기준금리(1999년 5월~, 한국은행 ECOS)</p>
     </section>
 
     <section class="card article">
@@ -63,6 +64,8 @@
       <p>미국 10년물 금리는 주택담보대출 금리, 기업의 자금 조달 비용, 주식의 적정 가치 평가에 쓰이는 할인율의 기준이 됩니다. 10년물 금리가 오르면 미래 이익의 현재 가치가 낮아져 성장주에 부담이 되는 경향이 있습니다.</p>
       <h3>2년물 국채금리 — 시장이 예상하는 기준금리</h3>
       <p>2년물은 앞으로 1~2년간 연준의 정책금리 경로에 대한 시장의 기대를 가장 민감하게 반영합니다. 2년물이 기준금리보다 크게 낮다면 시장은 금리 인하를, 높다면 인상을 예상한다고 해석할 수 있습니다.</p>
+      <h3>기준금리 — 모든 금리의 출발점</h3>
+      <p>기준금리는 중앙은행이 정하는 정책금리로, 예금·대출 금리와 채권 금리가 모두 이를 기준으로 움직입니다. 미국 연준은 2008년 이후 하나의 숫자 대신 '3.75~4.00%'처럼 0.25%p 폭의 목표 범위를 발표합니다. 한국과 미국의 기준금리 차이(한미 금리차)가 벌어지면 더 높은 금리를 좇는 자금 이동이 생겨 환율에 영향을 줄 수 있습니다.</p>
       <h3>장단기 금리차 — 경기 전망의 온도계</h3>
       <p>정상적인 경우 장기 금리가 단기 금리보다 높습니다. 이 차이가 마이너스로 뒤집히는 '역전'은 과거 여러 차례 경기 둔화에 앞서 나타났지만, 역전과 실제 침체 사이의 시차는 수개월에서 2년 이상까지 다양했습니다. 한 가지 지표만으로 판단하기보다 고용·소비 지표와 함께 보는 것이 좋습니다.</p>
     </section>

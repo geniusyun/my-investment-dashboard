@@ -39,10 +39,14 @@
       if (!s) return;
       el.hidden = false;
       const l = s.latest;
+      const value = l.display ?? fmt(l.value, DIGITS[s.unit] ?? 2);
+      const first = s.step
+        ? `<div class="delta">${deltaHtml(l.last_change_delta, s.unit, "최근 변경")} <span class="flat">(${l.last_change_date})</span></div>`
+        : `<div class="delta">${deltaHtml(l.chg_1d, s.unit, "전일")}</div>`;
       el.innerHTML = `
         <div class="label">${s.name}</div>
-        <div class="value">${fmt(l.value, DIGITS[s.unit] ?? 2)}<small style="font-size:15px;font-weight:600"> ${s.unit}</small></div>
-        <div class="delta">${deltaHtml(l.chg_1d, s.unit, "전일")}</div>
+        <div class="value">${value}<small style="font-size:15px;font-weight:600"> ${s.unit}</small></div>
+        ${first}
         <div class="delta">${deltaHtml(l.chg_1y, s.unit, "1년 전 대비")}</div>
         <div class="asof">${l.date} 기준</div>`;
     });
@@ -55,13 +59,15 @@
   const RANGES = { "1M": 31, "6M": 183, "1Y": 366, "3Y": 1096, "10Y": 3660, "전체": Infinity };
 
   function lineChart(root, data) {
-    const keys = root.dataset.chart.split(",");
+    // 데이터가 없는 시리즈(예: 인증키 미등록)는 빼고 그린다
+    const keys = root.dataset.chart.split(",").filter((k) => data.series[k]);
+    if (!keys.length) return;
     const series = keys.map((k, i) => ({ key: k, color: `var(--series-${i + 1})`, ...data.series[k] }));
     const unit = series[0].unit;
     const digits = DIGITS[unit] ?? 2;
     const showZero = root.hasAttribute("data-zero");
     let range = root.dataset.range || "1Y";
-    const spanDays = (new Date(series[0].points.at(-1)[0]) - new Date(series[0].points[0][0])) / 864e5;
+    const spanDays = Math.max(...series.map((s) => (new Date(s.points.at(-1)[0]) - new Date(s.points[0][0])) / 864e5));
     // 10년보다 긴 데이터가 있을 때만 '전체' 버튼 표시
     const rangeKeys = Object.keys(RANGES).filter((r) => RANGES[r] !== Infinity || spanDays > 3700);
 
@@ -91,20 +97,28 @@
       const W = Math.max(320, box.clientWidth || root.clientWidth);
       const H = W < 560 ? 240 : 300;
       const M = { t: 12, r: series.length > 1 ? 56 : 48, b: 26, l: 44 };
-      const last = series[0].points.at(-1)[0];
+      const last = series.map((s) => s.points.at(-1)[0]).sort().at(-1);
       const from = RANGES[range] === Infinity ? "0000" : new Date(new Date(last) - RANGES[range] * 864e5).toISOString().slice(0, 10);
-      const sets = series.map((s) => s.points.filter((p) => p[0] >= from));
+      const sets = series.map((s) => {
+        const pts = s.points.filter((p) => p[0] >= from);
+        if (s.step) {
+          // 계단형: 구간 시작 시점의 값을 앞에 붙이고, 마지막 값을 끝까지 연장
+          const before = s.points.filter((p) => p[0] < from).at(-1);
+          if (before) pts.unshift([from, before[1]]);
+          if (pts.length && pts.at(-1)[0] < last) pts.push([last, pts.at(-1)[1]]);
+        }
+        return pts;
+      });
+      const live = sets.filter((pts) => pts.length);
 
-      // 공통 날짜 축 (첫 시리즈 기준)
-      const dates = sets[0].map((p) => p[0]);
-      const maps = sets.map((pts) => new Map(pts));
       let min = Infinity, max = -Infinity;
-      sets.forEach((pts) => pts.forEach(([, v]) => { if (v < min) min = v; if (v > max) max = v; }));
+      live.forEach((pts) => pts.forEach(([, v]) => { if (v < min) min = v; if (v > max) max = v; }));
       if (showZero) { min = Math.min(min, 0); max = Math.max(max, 0); }
       const pad = (max - min) * 0.08 || 1;
       min -= pad; max += pad;
 
-      const t0 = +new Date(dates[0]), t1 = +new Date(dates.at(-1));
+      const t0 = Math.min(...live.map((pts) => +new Date(pts[0][0])));
+      const t1 = +new Date(last);
       const x = (d) => M.l + ((+new Date(d) - t0) / (t1 - t0 || 1)) * (W - M.l - M.r);
       const y = (v) => M.t + (1 - (v - min) / (max - min)) * (H - M.t - M.b);
 
@@ -130,11 +144,19 @@
         svg += `<text x="${x(d)}" y="${H - 8}" text-anchor="${anchor}">${xlabel(d)}</text>`;
       });
       sets.forEach((pts, i) => {
-        const dpath = pts.map((p, j) => `${j ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join("");
-        svg += `<path class="line" d="${dpath}" style="stroke:${series[i].color}"/>`;
+        let dpath = "";
+        pts.forEach((p, j) => {
+          const X = x(p[0]).toFixed(1), Y = y(p[1]).toFixed(1);
+          if (!j) dpath += `M${X},${Y}`;
+          else if (series[i].step) dpath += `H${X}V${Y}`;
+          // 100일 넘게 비는 구간(예: 30년물 발행 중단 2002~2006)은 선을 끊는다
+          else if (+new Date(p[0]) - +new Date(pts[j - 1][0]) > 100 * 864e5) dpath += `M${X},${Y}`;
+          else dpath += `L${X},${Y}`;
+        });
+        if (dpath) svg += `<path class="line" d="${dpath}" style="stroke:${series[i].color}"/>`;
       });
       // 끝점 값 라벨 (겹침 방지)
-      const ends = sets.map((pts, i) => ({ i, v: pts.at(-1)[1], yy: y(pts.at(-1)[1]) })).sort((a, b) => a.yy - b.yy);
+      const ends = sets.map((pts, i) => pts.length && { i, v: pts.at(-1)[1], yy: y(pts.at(-1)[1]) }).filter(Boolean).sort((a, b) => a.yy - b.yy);
       for (let k = 1; k < ends.length; k++) if (ends[k].yy - ends[k - 1].yy < 14) ends[k].yy = ends[k - 1].yy + 14;
       ends.forEach((e) => {
         svg += `<text class="endlabel" x="${W - M.r + 6}" y="${e.yy + 4}">${fmt(e.v, digits)}</text>`;
@@ -150,28 +172,43 @@
       const hover = svgEl.querySelector(".hover");
       const line = hover.querySelector("line");
       const dots = hover.querySelectorAll("circle");
+      // 시리즈마다 날짜가 다를 수 있으므로 (예: 한·미 휴일 차이) 각자 가장 가까운 점을 찾는다
+      const times = sets.map((pts) => pts.map((p) => +new Date(p[0])));
+      const tol = Math.max(5, shown / 150) * 864e5;
+      const iso = (t) => new Date(t).toISOString().slice(0, 10);
 
       function move(ev) {
         const rect = svgEl.getBoundingClientRect();
         const px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - rect.left) * (W / rect.width);
-        const t = t0 + ((px - M.l) / (W - M.l - M.r)) * (t1 - t0);
-        let lo = 0, hi = dates.length - 1;
-        while (hi - lo > 1) { const mid = (lo + hi) >> 1; +new Date(dates[mid]) < t ? (lo = mid) : (hi = mid); }
-        const d = Math.abs(+new Date(dates[lo]) - t) < Math.abs(+new Date(dates[hi]) - t) ? dates[lo] : dates[hi];
-        const xx = x(d);
-        hover.style.display = "";
-        line.setAttribute("x1", xx); line.setAttribute("x2", xx);
-        let rows = "";
-        let topY = H;
+        const t = Math.min(t1, Math.max(t0, t0 + ((px - M.l) / (W - M.l - M.r)) * (t1 - t0)));
+        let rows = "", topY = H, snap = null;
         series.forEach((s, i) => {
-          const v = maps[i].get(d);
+          const ts = times[i];
+          let v = null, at = t;
+          if (ts.length) {
+            let lo = 0, hi = ts.length - 1;
+            while (hi - lo > 1) { const mid = (lo + hi) >> 1; ts[mid] <= t ? (lo = mid) : (hi = mid); }
+            if (s.step) {
+              const k = ts[hi] <= t ? hi : lo;
+              if (ts[k] <= t) v = sets[i][k][1];
+            } else {
+              const k = Math.abs(ts[lo] - t) <= Math.abs(ts[hi] - t) ? lo : hi;
+              if (Math.abs(ts[k] - t) <= tol) { v = sets[i][k][1]; at = ts[k]; }
+            }
+          }
+          if (snap == null && v != null) snap = at;
           if (v == null) { dots[i].style.display = "none"; return; }
           dots[i].style.display = "";
-          dots[i].setAttribute("cx", xx); dots[i].setAttribute("cy", y(v));
+          dots[i].setAttribute("cy", y(v));
           topY = Math.min(topY, y(v));
           rows += `<div>${series.length > 1 ? `<i style="background:${s.color}"></i>` : ""}${s.name}: <b style="display:inline">${fmt(v, digits)}${s.unit}</b></div>`;
         });
-        tip.innerHTML = `<b>${d}</b>${rows}`;
+        if (snap == null) return leave();
+        const xx = x(iso(snap));
+        dots.forEach((d) => d.setAttribute("cx", xx));
+        hover.style.display = "";
+        line.setAttribute("x1", xx); line.setAttribute("x2", xx);
+        tip.innerHTML = `<b>${iso(snap)}</b>${rows}`;
         tip.style.display = "block";
         const scale = rect.width / W;
         tip.style.left = Math.min(Math.max(xx * scale, 90), rect.width - 90) + "px";
@@ -184,18 +221,25 @@
       svgEl.addEventListener("touchend", leave);
     }
 
-    // 표 보기 (접근성)
+    // 표 보기 (접근성) - 기준금리처럼 계단형이면 '변경 이력'
+    const stepOnly = series.every((s) => s.step);
     const det = document.createElement("details");
     det.className = "table-view";
-    det.innerHTML = `<summary>표로 보기 (최근 30개)</summary><div class="scroll"><table><thead><tr><th>날짜</th>${series
+    det.innerHTML = `<summary>${stepOnly ? "금리 변경 이력 표로 보기" : "표로 보기 (최근 30개)"}</summary><div class="scroll"><table><thead><tr><th>날짜</th>${series
       .map((s) => `<th>${s.name}</th>`)
       .join("")}</tr></thead><tbody></tbody></table></div>`;
     root.append(det);
     det.addEventListener("toggle", () => {
-      const maps = series.map((s) => new Map(s.points));
-      const rows = series[0].points.slice(-30).reverse();
+      const valueAt = (s, d) => {
+        if (!s.step) return new Map(s.points).get(d);
+        const p = s.points.filter((q) => q[0] <= d).at(-1);
+        return p && p[1];
+      };
+      const rows = stepOnly
+        ? [...new Set(series.flatMap((s) => s.points.map((p) => p[0])))].sort().reverse().slice(0, 60)
+        : series[0].points.slice(-30).map((p) => p[0]).reverse();
       det.querySelector("tbody").innerHTML = rows
-        .map(([d]) => `<tr><td>${d}</td>${maps.map((m) => `<td>${fmt(m.get(d), digits)}</td>`).join("")}</tr>`)
+        .map((d) => `<tr><td>${d}</td>${series.map((s) => `<td>${fmt(valueAt(s, d), digits)}</td>`).join("")}</tr>`)
         .join("");
     }, { once: true });
 

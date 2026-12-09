@@ -1,7 +1,7 @@
 """
 공개 웹사이트(site/)용 데이터 생성 스크립트.
 
-FRED에서 공공 데이터(미국 국채금리, 기준금리, 원/달러 환율)를 받아
+FRED(미국 국채금리·기준금리), 한국은행 ECOS(한국 기준금리), ECB(원화 환율) 공공 데이터를 받아
 site/data/macro.json 으로 저장하고 sitemap.xml 의 lastmod 를 갱신한다.
 
 - API 키는 서버(빌드 단계)에서만 사용하고, 결과 JSON 에는 포함하지 않는다.
@@ -37,8 +37,61 @@ SERIES = {
     "us2y": {"id": "DGS2", "name": "미국 2년물 국채금리", "unit": "%"},
     "us10y": {"id": "DGS10", "name": "미국 10년물 국채금리", "unit": "%"},
     "us30y": {"id": "DGS30", "name": "미국 30년물 국채금리", "unit": "%"},
-    "fedfunds": {"id": "DFF", "name": "미국 실효 연방기금금리", "unit": "%"},
 }
+
+# FRED 는 시리즈 시작일부터 전부 받는다 (10년물 1962년~, 2년물 1976년~, 30년물 1977년~)
+FRED_START = "1950-01-01"
+
+# 미국 기준금리: 1982-09-27~2008-12-15 은 단일 목표치(DFEDTAR),
+# 2008-12-16 부터는 목표 범위(DFEDTARL~DFEDTARU) - 상단 기준으로 이어 붙인다.
+US_POLICY_OLD, US_POLICY_UPPER, US_POLICY_LOWER = "DFEDTAR", "DFEDTARU", "DFEDTARL"
+
+# 한국 기준금리: 한국은행 ECOS (무료 인증키 필요, https://ecos.bok.or.kr/api/)
+# 통계표 722Y001, 항목 0101000 '한국은행 기준금리', 일별 1999-05-06~
+ECOS_URL = "https://ecos.bok.or.kr/api/StatisticSearch/{key}/json/kr/{start}/{end}/722Y001/{cycle}/{begin}/{until}/0101000"
+
+
+def fetch_ecos_base_rate(key: str, cycle: str = "D", page: int = 100000) -> list[list]:
+    """한국은행 기준금리. cycle D=일별(19990506~), M=월별."""
+    begin, until = ("19990501", date.today().strftime("%Y%m%d")) if cycle == "D" else ("199905", date.today().strftime("%Y%m"))
+    rows, start = [], 1
+    while True:
+        url = ECOS_URL.format(key=key, start=start, end=start + page - 1, cycle=cycle, begin=begin, until=until)
+        data = requests.get(url, timeout=60).json()
+        if "StatisticSearch" not in data:
+            raise RuntimeError(f"ECOS: {data.get('RESULT', {}).get('CODE')} {data.get('RESULT', {}).get('MESSAGE', '')[:60]}")
+        block = data["StatisticSearch"]
+        rows += block["row"]
+        start += page
+        if start > block["list_total_count"]:
+            break
+    pts = []
+    for r in rows:
+        t = r["TIME"]
+        d = f"{t[:4]}-{t[4:6]}-{t[6:8]}" if len(t) == 8 else f"{t[:4]}-{t[4:6]}-01"
+        pts.append([d, float(r["DATA_VALUE"])])
+    return sorted(pts)
+
+
+def changes_only(points: list[list]) -> list[list]:
+    """계단형 지표(기준금리)는 값이 바뀐 날짜와 마지막 날짜만 남긴다."""
+    out = []
+    for d, v in points:
+        if not out or out[-1][1] != v:
+            out.append([d, v])
+    if out[-1][0] != points[-1][0]:
+        out.append(points[-1])
+    return out
+
+
+def summarize_step(points: list[list]) -> dict:
+    out = summarize(points)
+    # 마지막 변경 = 값이 바뀐 마지막 지점
+    moves = [i for i in range(1, len(points)) if points[i][1] != points[i - 1][1]]
+    last_i = moves[-1] if moves else 0
+    out["last_change_date"] = points[last_i][0]
+    out["last_change_delta"] = round(points[last_i][1] - points[last_i - 1][1], 4) if last_i else None
+    return out
 
 # 유럽중앙은행(ECB) 기준환율 - Frankfurter 무료 API (키 불필요)
 FX_URL = "https://api.frankfurter.dev/v1/{start}.."
@@ -192,7 +245,7 @@ def main() -> int:
         print("FRED_API_KEY 환경변수가 없습니다.", file=sys.stderr)
         return 1
 
-    start = (date.today() - timedelta(days=365 * HISTORY_YEARS)).isoformat()
+    start = FRED_START
     series_out = {}
 
     raw = {}
@@ -218,6 +271,43 @@ def main() -> int:
         "latest": summarize(spread),
         "points": thin(spread),
     }
+
+    # 미국 기준금리 (목표치 → 목표 범위 상단)
+    old = fetch_series(US_POLICY_OLD, api_key, start)
+    upper = fetch_series(US_POLICY_UPPER, api_key, start)
+    lower = fetch_series(US_POLICY_LOWER, api_key, start)
+    us_policy = [p for p in old if p[0] < upper[0][0]] + upper
+    latest = summarize_step(us_policy)
+    latest["display"] = f"{lower[-1][1]:.2f}~{upper[-1][1]:.2f}"
+    series_out["us_policy"] = {
+        "id": "DFEDTAR+DFEDTARU",
+        "name": "미국 기준금리",
+        "unit": "%",
+        "step": True,
+        "source": "FRED (연준 목표금리, 2008년 12월 이후 목표 범위 상단)",
+        "latest": latest,
+        "points": changes_only(us_policy),
+    }
+    print(f"us_policy {len(us_policy):5d}건  최신 {us_policy[-1]}  범위 {latest['display']}")
+
+    ecos_key = os.getenv("ECOS_API_KEY")
+    if ecos_key:
+        try:
+            kr = fetch_ecos_base_rate(ecos_key)
+            series_out["kr_policy"] = {
+                "id": "ECOS 722Y001/0101000",
+                "name": "한국 기준금리",
+                "unit": "%",
+                "step": True,
+                "source": "한국은행 경제통계시스템(ECOS)",
+                "latest": summarize_step(kr),
+                "points": changes_only(kr),
+            }
+            print(f"kr_policy {len(kr):5d}건  최신 {kr[-1]}")
+        except Exception as e:  # 한국 기준금리 실패가 전체 빌드를 막지 않도록
+            print(f"경고: {e}", file=sys.stderr)
+    else:
+        print("ECOS_API_KEY 없음: 한국 기준금리는 건너뜀")
 
     for key, points in fetch_fx(FX_START).items():
         cur, mult, name = FX[key]

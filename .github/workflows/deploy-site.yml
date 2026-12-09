@@ -1,5 +1,6 @@
 # 매일 데이터를 갱신하고 site/ 폴더를 GitHub Pages 로 배포합니다.
 # 준비: 저장소 Settings > Secrets and variables > Actions 에 FRED_API_KEY 등록
+#       (선택) ECOS_API_KEY: 한국은행 ECOS 인증키 - 한국 기준금리 표시용
 #       (선택) DATA_GO_KR_KEY: 공공데이터포털 인증키(Decoding 값) - 코스피·코스닥 표시용
 #       Settings > Pages > Source 를 "GitHub Actions" 로 선택.
 name: Update data & deploy site
@@ -37,6 +38,7 @@ jobs:
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
         run: python build_site.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
