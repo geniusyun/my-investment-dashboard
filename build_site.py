@@ -127,38 +127,7 @@ FX = {
 }
 
 
-# 국내 지수: 공공데이터포털 '금융위원회_지수시세정보' (무료, 활용신청 후 인증키 발급)
-# https://www.data.go.kr/data/15094807/openapi.do  - 키가 없으면 건너뛴다.
-KRX_URL = "https://apis.data.go.kr/1160100/service/GetMarketIndexInfoService/getStockMarketIndex"
-KRX_INDEXES = {"kospi": "코스피", "kosdaq": "코스닥"}
-
-
-def fetch_krx_index(name: str, service_key: str, years: int) -> list[list]:
-    begin = (date.today() - timedelta(days=365 * years)).strftime("%Y%m%d")
-    resp = requests.get(
-        KRX_URL,
-        params={
-            "serviceKey": service_key,
-            "resultType": "json",
-            "idxNm": name,
-            "beginBasDt": begin,
-            "numOfRows": 5000,
-            "pageNo": 1,
-        },
-        timeout=60,
-    )
-    if not resp.ok:
-        raise RuntimeError(f"{name}: HTTP {resp.status_code}")
-    items = resp.json()["response"]["body"]["items"].get("item", [])
-    pts = {}
-    for it in items:
-        if it.get("idxNm") != name:
-            continue
-        d = it["basDt"]
-        pts[f"{d[:4]}-{d[4:6]}-{d[6:]}"] = round(float(it["clpr"]), 2)
-    if not pts:
-        raise RuntimeError(f"{name}: 데이터 없음")
-    return sorted([d, v] for d, v in pts.items())
+# 국내 주가지수(코스피·코스닥)는 한국거래소 데이터로, 상업적 이용에 한국거래소 승인(유료)이 필요해 사용하지 않는다.
 
 
 # ECB 기준환율은 유로 출범일(1999-01-04)부터 제공된다. (위안화는 2000년부터)
@@ -378,25 +347,6 @@ def main() -> int:
         }
         print(f"{key:8s} {len(points):5d}건  최신 {points[-1]}")
 
-    krx_key = os.getenv("DATA_GO_KR_KEY")
-    if krx_key:
-        for key, name in KRX_INDEXES.items():
-            try:
-                points = fetch_krx_index(name, krx_key, HISTORY_YEARS)
-            except Exception as e:  # 국내 지수 실패가 전체 빌드를 막지 않도록
-                print(f"경고: {e}", file=sys.stderr)
-                continue
-            series_out[key] = {
-                "id": f"KRX {name}",
-                "name": name,
-                "unit": "pt",
-                "source": "금융위원회 지수시세정보 (공공데이터포털)",
-                "latest": summarize(points),
-                "points": thin(points),
-            }
-            print(f"{key:8s} {len(points):5d}건  최신 {points[-1]}")
-    else:
-        print("DATA_GO_KR_KEY 없음: 코스피·코스닥은 건너뜀")
 
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),

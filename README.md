@@ -50,7 +50,7 @@ streamlit run app.py
 
 Streamlit 앱과 별개로, 검색 노출·광고 게재에 맞춘 정적 사이트입니다. API 키는 빌드 단계에서만 쓰이고 사이트에는 결과 JSON만 올라갑니다.
 
-- `build_site.py`: FRED(미국 금리), ECB 환율(Frankfurter), (선택) 공공데이터포털 코스피·코스닥을 받아 `site/data/macro.json` 생성
+- `build_site.py`: FRED(미국 금리·기준금리), 한국은행 ECOS(한국 기준금리, 선택), ECB 환율(Frankfurter), Alternative.me(암호화폐 공포·탐욕)를 받아 `site/data/macro.json` 생성. 코스피·코스닥 등 한국거래소 데이터는 상업적 이용에 한국거래소 승인이 필요해 쓰지 않음
 - `site/`: 대시보드·금리·환율·가이드·소개·개인정보처리방침 페이지, `robots.txt`, `sitemap.xml`, `ads.txt`
 - `.github/workflows/deploy-site.yml`: 매일 08:30 KST 데이터 갱신 후 GitHub Pages 배포
 
