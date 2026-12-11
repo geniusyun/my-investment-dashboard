@@ -11,7 +11,7 @@
   <meta property="og:description" content="매일 갱신되는 무료 투자 지표 대시보드">
   <meta property="og:url" content="https://example.com/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=24abab1f75">
   <!-- AdSense: 승인 후 아래 주석을 풀고 ca-pub-XXXXXXXXXXXXXXXX 를 본인 게시자 ID로 교체 -->
   <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
 </head>
@@ -23,6 +23,7 @@
         <a href="./" aria-current="page">대시보드</a>
         <a href="rates.html">금리</a>
         <a href="fx.html">환율</a>
+        <a href="sentiment.html">공포·탐욕</a>
         <a href="guide/">투자 가이드</a>
       </nav>
     </div>
@@ -56,6 +57,7 @@
       <a class="tile" href="rates.html" data-series-tile="kr_policy" hidden></a>
       <a class="tile" href="fx.html" data-series-tile="usdkrw"></a>
       <a class="tile" href="fx.html" data-series-tile="jpykrw"></a>
+      <div class="tile" data-series-tile="crypto_fng" hidden></div>
     </section>
 
     <div class="ad-slot" data-slot="상단 배너"></div>
@@ -114,10 +116,10 @@
   <footer class="site-footer">
     <div class="wrap">
       <nav aria-label="사이트 정보"><a href="about.html">사이트 소개</a><a href="privacy.html">개인정보처리방침</a><a href="about.html#disclaimer">면책 고지</a><a href="about.html#contact">문의</a></nav>
-      <p>데이터 출처: FRED(세인트루이스 연방준비은행), 유럽중앙은행, CoinGecko, TradingView</p>
+      <p>데이터 출처: FRED(세인트루이스 연방준비은행), 한국은행, 유럽중앙은행, Alternative.me, CoinGecko, TradingView</p>
       <p>© <span data-year></span> 마켓보드. 투자 참고용 정보이며 투자 권유가 아닙니다.</p>
     </div>
   </footer>
-  <script src="js/app.js" defer></script>
+  <script src="js/app.js?v=736a32cab6" defer></script>
 </body>
 </html>

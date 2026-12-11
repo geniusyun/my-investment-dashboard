@@ -73,6 +73,29 @@ def fetch_ecos_base_rate(key: str, cycle: str = "D", page: int = 100000) -> list
     return sorted(pts)
 
 
+# 암호화폐 공포·탐욕 지수 - Alternative.me (키 불필요)
+# 이용 조건: 상업적 이용 가능, 단 데이터 표시 바로 옆에 출처를 밝혀야 함.
+FNG_URL = "https://api.alternative.me/fng/"
+FNG_LABELS = {
+    "Extreme Fear": "극단적 공포",
+    "Fear": "공포",
+    "Neutral": "중립",
+    "Greed": "탐욕",
+    "Extreme Greed": "극단적 탐욕",
+}
+
+
+def fetch_crypto_fng() -> tuple[list[list], str]:
+    resp = requests.get(FNG_URL, params={"limit": 0, "format": "json"}, timeout=60)
+    resp.raise_for_status()
+    rows = resp.json()["data"]  # 최신순
+    pts = sorted(
+        [datetime.fromtimestamp(int(r["timestamp"]), timezone.utc).date().isoformat(), int(r["value"])]
+        for r in rows
+    )
+    return pts, FNG_LABELS.get(rows[0]["value_classification"], rows[0]["value_classification"])
+
+
 def changes_only(points: list[list]) -> list[list]:
     """계단형 지표(기준금리)는 값이 바뀐 날짜와 마지막 날짜만 남긴다."""
     out = []
@@ -231,6 +254,23 @@ def thin(points: list[list], daily_days: int = 730, weekly_days: int = 3653) -> 
     return sorted(buckets.values()) + recent
 
 
+def stamp_asset_versions() -> None:
+    """CSS/JS 링크에 내용 해시(?v=...)를 붙여, 배포 후 방문자 브라우저가 옛 파일을 쓰지 않게 한다."""
+    import hashlib
+
+    versions = {
+        name: hashlib.sha256((SITE / name).read_bytes()).hexdigest()[:10]
+        for name in ("css/style.css", "js/app.js")
+    }
+    for page in SITE.rglob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        new = text
+        for name, v in versions.items():
+            new = re.sub(rf'({re.escape(name)})(\?v=[0-9a-f]*)?"', rf'\g<1>?v={v}"', new)
+        if new != text:
+            page.write_text(new, encoding="utf-8")
+
+
 def update_sitemap(today: str) -> None:
     path = SITE / "sitemap.xml"
     if path.exists():
@@ -309,6 +349,23 @@ def main() -> int:
     else:
         print("ECOS_API_KEY 없음: 한국 기준금리는 건너뜀")
 
+    try:
+        fng, label = fetch_crypto_fng()
+        latest = summarize(fng)
+        latest["label"] = label
+        series_out["crypto_fng"] = {
+            "id": "Alternative.me FNG",
+            "name": "암호화폐 공포·탐욕 지수",
+            "unit": "",
+            "source": "Alternative.me Crypto Fear & Greed Index",
+            "attrib": {"text": "Alternative.me", "url": "https://alternative.me/crypto/fear-and-greed-index/"},
+            "latest": latest,
+            "points": thin(fng),
+        }
+        print(f"crypto_fng {len(fng):5d}건  최신 {fng[-1]} {label}")
+    except Exception as e:  # 공포·탐욕 지수 실패가 전체 빌드를 막지 않도록
+        print(f"경고: 공포·탐욕 지수 {e}", file=sys.stderr)
+
     for key, points in fetch_fx(FX_START).items():
         cur, mult, name = FX[key]
         series_out[key] = {
@@ -349,6 +406,7 @@ def main() -> int:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     update_sitemap(date.today().isoformat())
+    stamp_asset_versions()
     print(f"저장: {OUT.relative_to(ROOT)} ({OUT.stat().st_size / 1024:.0f} KB)")
     return 0
 

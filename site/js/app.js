@@ -11,7 +11,7 @@
   const fmt = (v, digits) =>
     v == null || isNaN(v) ? "–" : Number(v).toLocaleString("ko-KR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-  const DIGITS = { "%": 2, "%p": 2, "원": 2, "pt": 2 };
+  const DIGITS = { "%": 2, "%p": 2, "원": 2, "pt": 2, "": 0 };
 
   function deltaHtml(chg, unit, label) {
     if (chg == null) return `<span class="flat">${label} –</span>`;
@@ -45,14 +45,51 @@
         : `<div class="delta">${deltaHtml(l.chg_1d, s.unit, "전일")}</div>`;
       el.innerHTML = `
         <div class="label">${s.name}</div>
-        <div class="value">${value}<small style="font-size:15px;font-weight:600"> ${s.unit}</small></div>
+        <div class="value">${value}<small style="font-size:15px;font-weight:600"> ${l.label ?? s.unit}</small></div>
         ${first}
         <div class="delta">${deltaHtml(l.chg_1y, s.unit, "1년 전 대비")}</div>
-        <div class="asof">${l.date} 기준</div>`;
+        <div class="asof">${l.date} 기준${s.attrib ? ` · 출처: <a href="${s.attrib.url}" target="_blank" rel="noopener">${s.attrib.text}</a>` : ""}</div>`;
+    });
+    document.querySelectorAll("[data-fng-meter]").forEach((el) => {
+      const s = data.series[el.dataset.fngMeter];
+      if (s) renderFngMeter(el, s);
     });
     document.querySelectorAll("[data-generated]").forEach((el) => {
       el.textContent = new Date(data.generated_at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" });
     });
+  }
+
+  /* ---------- 공포·탐욕 미터 ---------- */
+  const FNG_ZONES = [
+    [0, 25, "극단적 공포", "var(--fng-1)"],
+    [25, 45, "공포", "var(--fng-2)"],
+    [45, 55, "중립", "var(--fng-3)"],
+    [55, 75, "탐욕", "var(--fng-4)"],
+    [75, 100, "극단적 탐욕", "var(--fng-5)"],
+  ];
+  function renderFngMeter(el, s) {
+    const l = s.latest;
+    const v = l.value;
+    const at = (days) => {
+      const target = new Date(new Date(l.date) - days * 864e5).toISOString().slice(0, 10);
+      const p = s.points.filter((q) => q[0] <= target).at(-1);
+      return p ? p[1] : null;
+    };
+    const zoneOf = (x) => (FNG_ZONES.find((z) => x < z[1]) || FNG_ZONES.at(-1))[2];
+    const past = [["전일", 1], ["1주 전", 7], ["1달 전", 30], ["1년 전", 365]]
+      .map(([t, d]) => [t, at(d)])
+      .filter(([, x]) => x != null);
+    el.innerHTML = `
+      <div class="fng-head"><span class="fng-value">${v}</span><span class="fng-label">${l.label ?? zoneOf(v)}</span></div>
+      <div class="fng-track" role="img" aria-label="0~100 중 ${v}, ${l.label ?? zoneOf(v)}">
+        ${FNG_ZONES.map(([a, b, , c]) => `<span style="flex:${b - a};background:${c}"></span>`).join("")}
+        <i class="fng-marker" style="left:${v}%"></i>
+      </div>
+      <div class="fng-scale">${FNG_ZONES.map(([a, b, name]) => `<span style="flex:${b - a}">${name}</span>`).join("")}</div>
+      <table class="fng-past"><tbody>${past
+        .map(([t, x]) => `<tr><td>${t}</td><td>${x}</td><td class="muted">${zoneOf(x)}</td></tr>`)
+        .join("")}</tbody></table>
+      <p class="muted">${l.date} 기준 · 출처: <a href="${s.attrib?.url ?? "#"}" target="_blank" rel="noopener">${s.attrib?.text ?? s.source}</a> Crypto Fear &amp; Greed Index</p>`;
   }
 
   /* ---------- 선 그래프 (SVG, 크로스헤어 + 툴팁) ---------- */
@@ -116,6 +153,9 @@
       if (showZero) { min = Math.min(min, 0); max = Math.max(max, 0); }
       const pad = (max - min) * 0.08 || 1;
       min -= pad; max += pad;
+      // 0~100 처럼 고정 축이 필요한 지표
+      if (root.dataset.ymin != null) min = +root.dataset.ymin;
+      if (root.dataset.ymax != null) max = +root.dataset.ymax;
 
       const t0 = Math.min(...live.map((pts) => +new Date(pts[0][0])));
       const t1 = +new Date(last);

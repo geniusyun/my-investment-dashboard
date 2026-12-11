@@ -14,6 +14,8 @@
   --up: #d1343a;      /* 한국식: 상승 = 빨강 */
   --down: #1f62c9;    /* 하락 = 파랑 */
   --radius: 12px;
+  /* 공포(빨강) ↔ 중립(회색) ↔ 탐욕(파랑) - 발산형 */
+  --fng-1: #ec4647; --fng-2: #f19d9d; --fng-3: #e3e3e3; --fng-4: #84b9f3; --fng-5: #257de0;
   font-family: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
@@ -31,6 +33,7 @@
     --series-2: #e76624;
     --series-3: #00a888;
     --up: #f0656a;
+    --fng-1: #eb6263; --fng-2: #8a3b3c; --fng-3: #383838; --fng-4: #1b4f8f; --fng-5: #338ced;
     --down: #5a9cf0;
   }
 }
@@ -122,6 +125,17 @@ details.table-view summary { cursor: pointer; color: var(--text-secondary); }
 details.table-view .scroll { max-height: 280px; overflow: auto; margin-top: 8px; }
 
 .widget { min-height: 420px; }
+
+/* 공포·탐욕 미터 */
+.fng-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.fng-value { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.fng-label { font-size: 18px; font-weight: 700; }
+.fng-track { position: relative; display: flex; gap: 2px; height: 14px; }
+.fng-track span { border-radius: 4px; }
+.fng-marker { position: absolute; top: -5px; width: 4px; height: 24px; margin-left: -2px; background: var(--text-primary); border: 2px solid var(--surface-1); border-radius: 3px; box-sizing: content-box; }
+.fng-scale { display: flex; gap: 2px; font-size: 11px; color: var(--text-secondary); margin-top: 6px; text-align: center; }
+.fng-past { margin-top: 14px; }
+.fng-past td:last-child { text-align: right; }
 .widget-sm { min-height: 380px; }
 
 /* ads: 승인 전에는 빈 슬롯이 보이지 않음. ?adpreview 로 위치 확인 */
